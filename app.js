@@ -1,5 +1,5 @@
 const canvas = document.getElementById("game-canvas");
-const ctx = document.getElementById("2d");
+const ctx = canvas.getContext("2d");
 const stageVal = document.getElementById("stage-val");
 const scoreVal = document.getElementById("score-val");
 const streakVal = document.getElementById("streak-val");
@@ -13,6 +13,7 @@ function initGame(){
         stage: 1,
         score: 0,
         streak: 0,
+        lives:3,
         gameOver: false,
         spawnTimer: 0,
         spawnInterval: 48,
@@ -38,7 +39,7 @@ function spawnItem(){
     const margin = 44;
     const x = margin + Math.random() * (canvas.width - margin * 2);
     const isHazard = Math.random() < 0.24;
-    state.items,push({
+    state.items.push({
         x,
         y: -18,
         r: isHazard ? 14: 12,
