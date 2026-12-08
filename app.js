@@ -6,6 +6,8 @@ const streakVal = document.getElementById("streak-val");
 const livesVal = document.getElementById("lives-val");
 const statusText = document.getElementById("status-text");
 const resetBtn = document.getElementById("reset-btn");
+const STAGE_1_DROP_SPEED = 1.15;
+const STAGE_1_SPAWN_INTERVAL = 135;
 const keys = { left: false, right: false};
 let state = {};
 function initGame(){
@@ -15,8 +17,8 @@ function initGame(){
         streak: 0,
         lives:3,
         gameOver: false,
-        spawnTimer: 0,
-        spawnInterval: 48,
+        spawnTimer: STAGE_1_SPAWN_INTERVAL - 25,
+        spawnInterval: STAGE_1_SPAWN_INTERVAL,
         catcher: {
             x: canvas.width /2,
             y: canvas.height - 44,
@@ -43,7 +45,7 @@ function spawnItem(){
         x,
         y: -18,
         r: isHazard ? 14: 12,
-        vy: isHazard ? 4.4: 4,
+        vy: STAGE_1_DROP_SPEED,
         type: isHazard ? "hazard" : "beat"
     });
 }
