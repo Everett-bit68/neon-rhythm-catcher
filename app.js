@@ -157,7 +157,7 @@ canvas.addEventListener("touchmove",(e)=>{
 },{passive: false});
 document.addEventListener("keydown",(e)=>{
     const key = e.key.toLowerCase();
-    if (key === "arrowLeft" || key === "a") keys.left = true;
+    if (key === "arrowleft" || key === "a") keys.left = true;
     if (key === "arrowright" || key === "d") keys.right = true;
     if (key === "r") initGame();
 });
