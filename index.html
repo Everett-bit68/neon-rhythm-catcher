@@ -4,8 +4,23 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Document</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    
+    <header>
+        <h1>Neon Rhythm Catcher</h1>
+        <div class="hud">
+            <span>STAGE: <strong id="stage-val">1</strong></span>
+            <span>SCORE: <strong id="score-val">0</strong></span>
+            <span>STREAK: <strong id="streak-val">0</strong></span>
+            <span>LIVES: <strong id="lives-val">3</strong></span>
+            <button id="reset-btn" type="button">RESET [R]</button>
+        </div>
+    </header>
+    <main>
+        <canvas id="game-canvas" width="760" height="460"></canvas>
+        <p id="status-text" class="status-bar">Move with Mouse, Touch, or Left/Right Arrows. Catch beats and dodge spikes</p>
+    </main>
+    <script src="app.js"></script>
 </body>
 </html>
