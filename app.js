@@ -64,6 +64,7 @@ function clampCatcher(){
 }
 function update(){
     if (state.gameOver) return;
+    const c=state.catcher;
     if (keys.left) state.catcher.x -= state.catcher.speed;
     if (keys.right) state.catcher.x += state.catcher.speed;
     clampCatcher();
@@ -76,7 +77,6 @@ function update(){
         state.spawnTimer = 0;
         spawnItem();
     }
-    const c = state.catcher;
     const cLeft = c.x - c.w /2;
     const cRight = c.x + c.w /2;
     const cTop = c.y - c.h /2;
@@ -116,12 +116,7 @@ function update(){
 }
 function draw(){
     ctx.clearRect(0,0, canvas.width, canvas.height);
-    ctx.strokeStyle = "#1e293b";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(20, state.catcher.y);
-    ctx.lineTo(canvas.width - 20, state.catcher.y);
-    ctx.stroke();
+    drawRailAndGlow();
     for (const item of state.items){
         if (item.type === "beat"){
             ctx.fillStyle = "#00f5d4";
@@ -139,11 +134,7 @@ function draw(){
             ctx.fill();
         }
     }
-    const c = state.catcher;
-    ctx.fillStyle = "#38bdf8";
-    ctx.beginPath();
-    ctx.roundRect(c.x - c.w / 2, c.y - c.h/2, c.w, c.h,8);
-    ctx.fill();
+    drawCatcher();
     if (state.gameOver){
         ctx.fillStyle = "rgba(11,14,23,0.72)";
         ctx.fillRect(0,0,canvas.width, canvas.height);
@@ -179,9 +170,14 @@ function drawCatcher(){
     ctx.save();
     ctx.shadowColor = c.hitFlash > 0.1 ? "#ff4d6d" : "#00f5d4";
     ctx.shadowBlur = 12 + state.rail.glow * 10;
-    ctx.fillStyle = c.hitFlash > 0.1 ? "#ff4d6d" : "38bdf8";
+    ctx.fillStyle = c.hitFlash > 0.1 ? "#ff4d6d" : "#38bdf8";
     ctx.beginPath();
-    ctx.roundRect(c.x - drawW/2, c.y - drawH /2, drawW * 0.7, drawH * 0.4,4);
+    ctx.roundRect(c.x - drawW/2, c.y - drawH /2, drawW, drawH,8);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = c.hitFlash > 0.1 ? "#ffe4e6" : "#e0f2fe";
+    ctx.beginPath();
+    ctx.roundRect(c.x - drawW * 0.35, c.y - drawH * 0.2, drawW * 0.7, drawH * 0.4,4);
     ctx.fill();
     ctx.restore();
 }
