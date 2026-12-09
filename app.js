@@ -25,6 +25,14 @@ function initGame(){
             w: 104,
             h: 16,
             speed: 8,
+            scaleX: 1,
+            scaleY: 1,
+            hitFlash:0
+        },
+        rail:{
+            glow: 0,
+            pulseX: canvas.width/2,
+            color: "#00f5d4"
         },
         items: []
     };
@@ -59,6 +67,10 @@ function update(){
     if (keys.left) state.catcher.x -= state.catcher.speed;
     if (keys.right) state.catcher.x += state.catcher.speed;
     clampCatcher();
+    c.scaleX += (1-c.scaleX)*0.18;
+    c.scaleY += (1-c.scaleY)*0.18;
+    c.hitFlash = Math.max(0,c.hitFlash - 0.08);
+    state.rail.glow = Math.max(0,state.rail.glow - 0.045);
     state.spawnTimer++;
     if (state.spawnTimer >= state.spawnInterval){
         state.spawnTimer = 0;
@@ -78,9 +90,11 @@ function update(){
             if (item.type === "beat"){
                 state.streak +=1;
                 state.score += 100;
+                triggerCatcherJuice("beat",item.x);
             } else {
                 state.streak = 0;
                 state.lives -=1;
+                triggerCatcherJuice("hazard",item.x);
                 if (state.lives <=0){
                     state.lives = 0;
                     state.gameOver = true;
@@ -140,6 +154,77 @@ function draw(){
         ctx.fillStyle = "#94a3b8";
         ctx.font = "16px sans-serif";
         ctx.fillText(`Final Score: ${state.score} | Press R to Restart`, canvas.width/2, canvas.height/2+20);
+    }
+}
+function triggerCatcherJuice(type,contactX){
+    const c = state.catcher;
+    if (type === "beat"){
+        c.scaleX = 1.24;
+        c.scaleY = 0.78;
+        c.hitFlash = 0;
+        state.rail.color = "#00f5d4";
+    } else {
+        c.scaleX = 0.8;
+        c.scaleY = 1.26;
+        c.hitFlash = 1;
+        state.rail.color = "#ff4d6d";
+    }
+    state.rail.glow = 1;
+    state.rail.pulseX = contactX;
+}
+function drawCatcher(){
+    const c = state.catcher;
+    const drawW = c.w * c.scaleX;
+    const drawH = c.h * c.scaleY;
+    ctx.save();
+    ctx.shadowColor = c.hitFlash > 0.1 ? "#ff4d6d" : "#00f5d4";
+    ctx.shadowBlur = 12 + state.rail.glow * 10;
+    ctx.fillStyle = c.hitFlash > 0.1 ? "#ff4d6d" : "38bdf8";
+    ctx.beginPath();
+    ctx.roundRect(c.x - drawW/2, c.y - drawH /2, drawW * 0.7, drawH * 0.4,4);
+    ctx.fill();
+    ctx.restore();
+}
+function drawRailAndGlow(){
+    const c = state.catcher;
+    const railY = c.y;
+    ctx.strokeStyle = "#1e293b";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(20,railY);
+    ctx.lineTo(canvas.width - 20, railY);
+    ctx.stroke();
+    const ambientGrad = ctx.createLinearGradient(c.x - 95, railY, c.x + 95, railY);
+    ambientGrad.addColorStop(0,"rgba(56,189,248,0)");
+    ambientGrad.addColorStop(0.5,"rgba(56,189,248,0.45)");
+    ambientGrad.addColorStop(1, "rgba(56,189,248,0)");
+    ctx.strokeStyle = ambientGrad;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(Math.max(20,c.x - 95), railY);
+    ctx.lineTo(Math.min(canvas.width - 20, c.x+ 95),railY);
+    ctx.stroke();
+    if (state.rail.glow> 0.01){
+        const g=state.rail.glow;
+        const px = state.rail.pulseX;
+        const radius = 70 + (1-g) *90;
+        ctx.save();
+        ctx.globalAlpha = g * 0.65;
+        const radial = ctx.createRadialGradient(px,railY,4,px,railY,radius);
+        radial.addColorStop(0,state.rail.color);
+        radial.addColorStop(1,"rgba(0,0,0,0)");
+        ctx.fillStyle = radial;
+        ctx.beginPath();
+        ctx.arc(px,railY,radius,0,Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = g * 0.9;
+        ctx.strokeStyle = state.rail.color;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(Math.max(20,px-radius),railY);
+        ctx.lineTo(Math.min(canvas.width - 20, px+radius),railY);
+        ctx.stroke();
+        ctx.restore();
     }
 }
 function setCatcherFromClientX(clientX){
