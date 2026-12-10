@@ -34,7 +34,8 @@ function initGame(){
             pulseX: canvas.width/2,
             color: "#00f5d4"
         },
-        items: []
+        items: [],
+        particles: []
     };
     statusText.textContent = "Move with Mouse, Touch, or Left/Right Arrows. Catch beats and dodge spikes.";
     updateHud();
@@ -72,6 +73,7 @@ function update(){
     c.scaleY += (1-c.scaleY)*0.18;
     c.hitFlash = Math.max(0,c.hitFlash - 0.08);
     state.rail.glow = Math.max(0,state.rail.glow - 0.045);
+    updateParticles();
     state.spawnTimer++;
     if (state.spawnTimer >= state.spawnInterval){
         state.spawnTimer = 0;
@@ -91,10 +93,12 @@ function update(){
                 state.streak +=1;
                 state.score += 100;
                 triggerCatcherJuice("beat",item.x);
+                spawnBurstParticles("beat",item.x,cTop);
             } else {
                 state.streak = 0;
                 state.lives -=1;
                 triggerCatcherJuice("hazard",item.x);
+                spawnBurstParticles("hazard",item.x,cTop);
                 if (state.lives <=0){
                     state.lives = 0;
                     state.gameOver = true;
@@ -135,6 +139,7 @@ function draw(){
         }
     }
     drawCatcher();
+    drawParticles();
     if (state.gameOver){
         ctx.fillStyle = "rgba(11,14,23,0.72)";
         ctx.fillRect(0,0,canvas.width, canvas.height);
@@ -222,6 +227,63 @@ function drawRailAndGlow(){
         ctx.stroke();
         ctx.restore();
     }
+}
+function spawnBurstParticles(type,x,y){
+    const isBeat = type === "beat";
+    const count = isBeat ? 14 : 18;
+    const palette = isBeat ? ["#00f5d4", "#38bdf8", "#e0f2fe"] : ["#ff4d6d", "#fb7185", "#fda4af"];
+    for (let i =0; i<count; i++){
+        const angle = isBeat ? -Math.PI * (0.1 + Math.random()*0.75) : Math.random()*Math.PI * 2;
+        const speed = (isBeat ? 1.8:2.2) + Math.random() * 3.4;
+        state.particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) *speed,
+            size: (isBeat ? 2.5 : 3.2) + Math.random() *2.4,
+            life: STAGE_1_DROP_SPEED,
+            decay: 0.03 + Math.random() * 0.02,
+            gravity: isBeat ? 0.06 : 0.1,
+            color: palette[Math.floor(Math.random()*palette.length)],
+            shape: isBeat ? "circle" : "diamond"
+        });
+    }
+}
+function updateParticles(){
+    for (let i = state.particles.length - 1; i >= 0;i--){
+        const p = state.particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += p.gravity;
+        p.vx *= 0.95;
+        p.life -= p.decay;
+        if (p.life <= 0){
+            state.particles.splice(i,1);
+        }
+    }
+}
+function drawParticles(){
+    if (state.particles.length === 0) return;
+    ctx.save();
+    for (const p of state.particles){
+        const r = Math.max(0.5,p.size * p.life);
+        ctx.globalAlpha = Math.max(0,p.life);
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        if (p.shape === "circle"){
+            ctx.arc(p.x,p.y,r,0,Math.PI * 2);
+        } else{
+            ctx.moveTo(p.x,p.y - r * 1.3);
+            ctx.lineTo(p.x + r * 1.3, p.y);
+            ctx.lineTo(p.x,p.y + r * 1.3);
+            ctx.lineTo(p.x - r * 1.3,p.y);
+            ctx.closePath();
+        }
+        ctx.fill();
+    }
+    ctx.restore();
 }
 function setCatcherFromClientX(clientX){
     if (state.gameOver) return;
