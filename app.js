@@ -35,7 +35,8 @@ function initGame(){
             color: "#00f5d4"
         },
         items: [],
-        particles: []
+        particles: [],
+        shockwaves: []
     };
     statusText.textContent = "Move with Mouse, Touch, or Left/Right Arrows. Catch beats and dodge spikes.";
     updateHud();
@@ -74,6 +75,7 @@ function update(){
     c.hitFlash = Math.max(0,c.hitFlash - 0.08);
     state.rail.glow = Math.max(0,state.rail.glow - 0.045);
     updateParticles();
+    updateShockwaves();
     state.spawnTimer++;
     if (state.spawnTimer >= state.spawnInterval){
         state.spawnTimer = 0;
@@ -94,11 +96,13 @@ function update(){
                 state.score += 100;
                 triggerCatcherJuice("beat",item.x);
                 spawnBurstParticles("beat",item.x,cTop);
+                spawnShockwave("beat",item.x,c.y);
             } else {
                 state.streak = 0;
                 state.lives -=1;
                 triggerCatcherJuice("hazard",item.x);
                 spawnBurstParticles("hazard",item.x,cTop);
+                spawnShockwave("hazard",item.x,c.y);
                 if (state.lives <=0){
                     state.lives = 0;
                     state.gameOver = true;
@@ -121,6 +125,7 @@ function update(){
 function draw(){
     ctx.clearRect(0,0, canvas.width, canvas.height);
     drawRailAndGlow();
+    drawShockwaves();
     for (const item of state.items){
         if (item.type === "beat"){
             ctx.fillStyle = "#00f5d4";
@@ -282,6 +287,46 @@ function drawParticles(){
             ctx.closePath();
         }
         ctx.fill();
+    }
+    ctx.restore();
+}
+function spawnShockwave(type,x,y){
+    const isBeat = type === "beat";
+    state.shockwaves.push({
+        x,
+        y,
+        radius: isBeat ? 8:10,
+        maxRadius: isBeat ? 54 : 68,
+        expandSpeed : isBeat ? 2.4 : 3,
+        lineWidth: isBeat ? 3 : 3.5,
+        life: 1,
+        decay: isBeat ? 0.04 : 0.035,
+        color: isBeat ? "#00f5d4" : "#ff4d6d"
+    });
+}
+function updateShockwaves(){
+    for (let i = state.shockwaves.length - 1; i>=0; i--){
+        const sw = state.shockwaves[i];
+        sw.radius += (sw.maxRadius - sw.radius) * 0.14 + sw.expandSpeed * 0.35;
+        sw.life -= sw.decay;
+        if (sw.life <= 0 || sw.radius >= sw.maxRadius){
+            state.shockwaves.splice(i,1);
+        }
+    }
+}
+function drawShockwaves(){
+    if (state.shockwaves.length === 0) return;
+    ctx.save();
+    for (const sw of state.shockwaves){
+        const alpha = Math.max(0,sw.life);
+        ctx.globalAlpha = alpha * 0.85;
+        ctx.strokeStyle = sw.color;
+        ctx.shadowColor = sw.color;
+        ctx.shadowBlur = 10;
+        ctx.lineWidth = Math.max(0.8,sw.lineWidth*alpha);
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.radius,0,Math.PI*2);
+        ctx.stroke();  
     }
     ctx.restore();
 }
