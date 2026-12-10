@@ -241,7 +241,7 @@ function spawnBurstParticles(type,x,y){
             vx: Math.cos(angle) * speed,
             vy: Math.sin(angle) *speed,
             size: (isBeat ? 2.5 : 3.2) + Math.random() *2.4,
-            life: STAGE_1_DROP_SPEED,
+            life: 1,
             decay: 0.03 + Math.random() * 0.02,
             gravity: isBeat ? 0.06 : 0.1,
             color: palette[Math.floor(Math.random()*palette.length)],
