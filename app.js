@@ -8,6 +8,8 @@ const statusText = document.getElementById("status-text");
 const resetBtn = document.getElementById("reset-btn");
 const STAGE_1_DROP_SPEED = 1.15;
 const STAGE_1_SPAWN_INTERVAL = 135;
+const STREAK_MILESTONE_STEP = 5;
+const STREAK_MILESONE_BONUS = 250;
 const keys = { left: false, right: false};
 let state = {};
 function initGame(){
@@ -36,7 +38,8 @@ function initGame(){
         },
         items: [],
         particles: [],
-        shockwaves: []
+        shockwaves: [],
+        popups: []
     };
     statusText.textContent = "Move with Mouse, Touch, or Left/Right Arrows. Catch beats and dodge spikes.";
     updateHud();
@@ -76,6 +79,7 @@ function update(){
     state.rail.glow = Math.max(0,state.rail.glow - 0.045);
     updateParticles();
     updateShockwaves();
+    updatePopups();
     state.spawnTimer++;
     if (state.spawnTimer >= state.spawnInterval){
         state.spawnTimer = 0;
@@ -97,16 +101,25 @@ function update(){
                 triggerCatcherJuice("beat",item.x);
                 spawnBurstParticles("beat",item.x,cTop);
                 spawnShockwave("beat",item.x,c.y);
+                if (state.streak % STREAK_MILESTONE_STEP === 0){
+                    triggerStreakMilestone(item.x, cTop);
+                } else {
+                    spawnPopup("+100", item.x, cTop - 10, "#00f5d4",false);
+                }
             } else {
+                const HadMilestone = state.streak >= STREAK_MILESTONE_STEP;
                 state.streak = 0;
                 state.lives -=1;
                 triggerCatcherJuice("hazard",item.x);
                 spawnBurstParticles("hazard",item.x,cTop);
                 spawnShockwave("hazard",item.x,c.y);
+                spawnPopup("-1 LIFE", item.x,cTop-12, "#ff4d6d", false);
                 if (state.lives <=0){
                     state.lives = 0;
                     state.gameOver = true;
                     statusText.textContent = `Game Over! Final Score: ${state.score}. Press R or click RESET to play again.`;
+                } else if (HadMilestone){
+                    statusText.textContent = "Streak broken! Catch 5 beats in a row for the next "
                 }
             }
             state.items.splice(i,1);
@@ -145,6 +158,7 @@ function draw(){
     }
     drawCatcher();
     drawParticles();
+    drawPopups();
     if (state.gameOver){
         ctx.fillStyle = "rgba(11,14,23,0.72)";
         ctx.fillRect(0,0,canvas.width, canvas.height);
@@ -329,6 +343,77 @@ function drawShockwaves(){
         ctx.stroke();  
     }
     ctx.restore();
+}
+function spawnPopup(text,x,y,color = "#00f5d4", isMilestone = false){
+    state.popups.push({
+        text,
+        x,
+        y,
+        vy: isMilestone ? -1.4 : -1.1,
+        life: 1,
+        decay: isMilestone ? 0.02: 0.025,
+        color,
+        fontSize: isMilestone ? 18 : 14
+    });
+}
+function updatePopups(){
+    for (let i = state.popups.length - 1; i>=0;i--){
+        const pop = state.popups[i];
+        pop.y += pop.vy;
+        pop.vy *= 1;
+        pop.life -= pop.decay;
+        if (pop.life <=0){
+            state.popups.splice(i, 1);
+        }
+    }
+}
+function drawPopups(){
+    if (state.popups.length === 0) return;
+    ctx.save();
+    ctx.textAlign = "center";
+    for (const pop of state.popups){
+        ctx.globalAlpha = Math.max(0,pop.life);
+        ctx.font = `bold ${pop.fontSize}px sans-serif`;
+        ctx.shadowColor = pop.color;
+        ctx.shadowBlur = 10;
+        ctx.fillStyle = pop.color;
+        ctx.fillText(pop.text, pop.x, pop.y);
+    }
+    ctx.restore();
+}
+function triggerStreakMilestone(x,y){
+    state.score += STREAK_MILESONE_BONUS;
+    state.rail.color = "#facc15";
+    state.rail.glow = 1;
+    for (let i = 0; i<16;i++){
+        const angle = -Math.PI * (0.1 + Math.random() * 0.85);
+        const speed = 2.4 + Math.random() * 3.8;
+        state.particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            size: 3 + Math.random() * 2.5,
+            life: 1,
+            decay: 0.025 + Math.random() * 0.015,
+            gravity: 0.05,
+            color: i % 2 === 0 ? "#faac15" : "#fef08a",
+            shape: "diamond"
+        });
+    }
+    state.shockwaves.push({
+        x,
+        y: state.catcher.y,
+        radius: 14,
+        maxRadius: 96,
+        expandSpeed: 3.4,
+        lineWidth: 3.5,
+        life: 1,
+        decay: 0.03,
+        color: "#facc15"
+    });
+    spawnPopup(`STREAK x${state.streak}! +${STREAK_MILESONE_BONUS}`, x, y-24, "#facc15", true);
+    statusText.textContent = `Milestone! ${state.streak}-beat streak (+${STREAK_MILESONE_BONUS} bonus points)!`;
 }
 function setCatcherFromClientX(clientX){
     if (state.gameOver) return;
