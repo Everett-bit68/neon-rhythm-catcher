@@ -107,7 +107,7 @@ function update(){
                     spawnPopup("+100", item.x, cTop - 10, "#00f5d4",false);
                 }
             } else {
-                const HadMilestone = state.streak >= STREAK_MILESTONE_STEP;
+                const hadMilestone = state.streak >= STREAK_MILESTONE_STEP;
                 state.streak = 0;
                 state.lives -=1;
                 triggerCatcherJuice("hazard",item.x);
@@ -118,8 +118,8 @@ function update(){
                     state.lives = 0;
                     state.gameOver = true;
                     statusText.textContent = `Game Over! Final Score: ${state.score}. Press R or click RESET to play again.`;
-                } else if (HadMilestone){
-                    statusText.textContent = "Streak broken! Catch 5 beats in a row for the next "
+                } else if (hadMilestone){
+                    statusText.textContent = "Streak broken! Catch 5 beats in a row for the next milestone."
                 }
             }
             state.items.splice(i,1);
@@ -360,7 +360,7 @@ function updatePopups(){
     for (let i = state.popups.length - 1; i>=0;i--){
         const pop = state.popups[i];
         pop.y += pop.vy;
-        pop.vy *= 1;
+        pop.vy *= 0.95;
         pop.life -= pop.decay;
         if (pop.life <=0){
             state.popups.splice(i, 1);
@@ -397,7 +397,7 @@ function triggerStreakMilestone(x,y){
             life: 1,
             decay: 0.025 + Math.random() * 0.015,
             gravity: 0.05,
-            color: i % 2 === 0 ? "#faac15" : "#fef08a",
+            color: i % 2 === 0 ? "#facc15" : "#fef08a",
             shape: "diamond"
         });
     }
