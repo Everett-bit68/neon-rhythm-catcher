@@ -10,6 +10,12 @@ const STAGE_1_DROP_SPEED = 1.15;
 const STAGE_1_SPAWN_INTERVAL = 135;
 const STREAK_MILESTONE_STEP = 5;
 const STREAK_MILESONE_BONUS = 250;
+const muteBtn = document.getElementById("mute-btn");
+const BEAT_SCALE_HZ = [261.65,293.65, 329.65,392,440,523.25,587.35,659.25,784,880];
+const audio = {
+    ctx: null,
+    muted: false,
+};
 const keys = { left: false, right: false};
 let state = {};
 function initGame(){
@@ -102,14 +108,18 @@ function update(){
                 spawnBurstParticles("beat",item.x,cTop);
                 spawnShockwave("beat",item.x,c.y);
                 if (state.streak % STREAK_MILESTONE_STEP === 0){
+                    playBeatCatchSound();
+                    playMilestoneSound();
                     triggerStreakMilestone(item.x, cTop);
                 } else {
+                    playBeatCatchSound(state.streak);
                     spawnPopup("+100", item.x, cTop - 10, "#00f5d4",false);
                 }
             } else {
                 const hadMilestone = state.streak >= STREAK_MILESTONE_STEP;
                 state.streak = 0;
                 state.lives -=1;
+                playHazardHitSound();
                 triggerCatcherJuice("hazard",item.x);
                 spawnBurstParticles("hazard",item.x,cTop);
                 spawnShockwave("hazard",item.x,c.y);
@@ -128,6 +138,9 @@ function update(){
         }
         if (item.y - item.r > canvas.height){
             if (item.type === "beat"){
+                if (state.streak > 0){
+                    playBeatMissSound();
+                }
                 state.streak = 0;
                 updateHud();
             }
@@ -414,6 +427,66 @@ function triggerStreakMilestone(x,y){
     });
     spawnPopup(`STREAK x${state.streak}! +${STREAK_MILESONE_BONUS}`, x, y-24, "#facc15", true);
     statusText.textContent = `Milestone! ${state.streak}-beat streak (+${STREAK_MILESONE_BONUS} bonus points)!`;
+}
+function ensureAudioContext(){
+    if (audio.muted) return null;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!audio.ctx){
+        audio.ctx = new AudioCtx();
+    }
+    if (audio.ctx.state === "suspended"){
+        audio.ctx.resume().catch(() => {});
+    }
+    return audio.ctx;
+}
+function playTone(freq,duration,type = "sine",gainPeak = 0.12, delay = 0, slideToFreq = null){
+    const actx = ensureAudioContext();
+    if (!actx) return;
+    const now = actx.currentTime + delay;
+    const osc = actx.createOscillator();
+    const gain = actx.createGain();
+    osc.type =  type;
+    osc.frequency.setValueAtTime(freq,now);
+    if (slideToFreq){
+        osc.frequency.exponentialRampToValueAtTime(Math.max(40, slideToFreq),now+duration);
+    }
+    gain.gain.setValueAtTime(0.001,now);
+    gain.gain.linearRampToValueAtTime(gainPeak, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    osc.connect(gain);
+    gain.connect(actx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+}
+function playBeatCatchSound(streak){
+    const idx = Math.min(Math.max(0,streak,-1), BEAT_SCALE_HZ.length - 1);
+    const freq = BEAT_SCALE_HZ[idx];
+    playTone(freq,0.14,"triangle",0.13,0, freq * 1.04);
+}
+function playMilestoneSound(){
+    playTone(587.33, 0.16, "sine", 0.14,0);
+    playTone(880,0.24,"triangle",0.15,0.07);
+}
+function playHazardHitSound(){
+    playTone(150,0.22,"sawtooth",0.14,0,62);
+    playTone(95,0.24,"square",0.07,0.02,48);
+}
+function playBeatMissSound(){
+    playTone(190,0.12,"sine",0.06,0,125);
+}
+function updateMuteUi(){
+    if (!muteBtn) return;
+    muteBtn.textContent = audio.muted ? "UNMUTE [M]" : "MUTE [M]";
+    muteBtn.setAttribute("aria-passed", String(audio.muted));
+}
+function toggleMute(){
+    audio.muted = !audio.muted;
+    if (!audio.muted){
+        ensureAudioContext();
+        playTone(523.25,0.09,"sine",0.09);
+    }
+    updateMuteUi();
 }
 function setCatcherFromClientX(clientX){
     if (state.gameOver) return;
