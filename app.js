@@ -578,7 +578,9 @@ function checkStageProgression(){
             state.rail.glow = 1;
             state.rail.pulseX = state.catcher.x;
             spawnShockwave("beat", state.catcher.x, state.catcher.y);
+            spawnPopup("STAGE 3!", state.catcher.x, state.catcher.y - 28, "#c084fc", true);
         }
+        updateHud();
     }
 }
 function playStageUpSound(){
