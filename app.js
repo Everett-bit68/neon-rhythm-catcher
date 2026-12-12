@@ -550,6 +550,9 @@ document.addEventListener("keyup",(e)=>{
     if (key === "arrowleft" || key === "a") keys.left = false;
     if (key === "arrowright" || key === "d") keys.right = false;
 });
+if (fxBtn){
+    fxBtn.addEventListener("click", toggleEffects);
+}
 if (muteBtn){
     muteBtn.addEventListener("click", toggleMute);
 }
@@ -559,6 +562,7 @@ function loop(){
     draw();
     requestAnimationFrame(loop);
 }
+updateFxUi();
 updateMuteUi();
 initGame();
 loop();
