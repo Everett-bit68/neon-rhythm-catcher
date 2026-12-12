@@ -70,7 +70,7 @@ function spawnItem(){
         x,
         y: -18,
         r: isHazard ? 14: 12,
-        vy: STAGE_1_DROP_SPEED,
+        vy: getCurrentDropSpeed(),
         type: isHazard ? "hazard" : "beat"
     });
 }
@@ -558,7 +558,7 @@ function checkStageProgression(){
 }
 function playStageUpSound(){
     playTone(440,0.12,"triangle", 0.13,0);
-    playTone(554.37,0.12,"triangle",0.13,0);
+    playTone(554.37,0.12,"triangle",0.13,0.07);
     playTone(659.25,0.22,"sine",0.15,0.14);
 }
 function setCatcherFromClientX(clientX){
