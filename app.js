@@ -12,12 +12,14 @@ const STREAK_MILESTONE_STEP = 5;
 const STREAK_MILESONE_BONUS = 250;
 const muteBtn = document.getElementById("mute-btn");
 const BEAT_SCALE_HZ = [261.65,293.65, 329.65,392,440,523.25,587.35,659.25,784,880];
+const fxBtn = document.getElementById("fx-btn");
 const audio = {
     ctx: null,
     muted: false,
 };
 const keys = { left: false, right: false};
 let state = {};
+let effectsEnabled = true;
 function initGame(){
     state = {
         stage: 1,
@@ -79,13 +81,20 @@ function update(){
     if (keys.left) state.catcher.x -= state.catcher.speed;
     if (keys.right) state.catcher.x += state.catcher.speed;
     clampCatcher();
-    c.scaleX += (1-c.scaleX)*0.18;
-    c.scaleY += (1-c.scaleY)*0.18;
-    c.hitFlash = Math.max(0,c.hitFlash - 0.08);
-    state.rail.glow = Math.max(0,state.rail.glow - 0.045);
-    updateParticles();
-    updateShockwaves();
-    updatePopups();
+    if (effectsEnabled){
+        c.scaleX += (1-c.scaleX)*0.18;
+        c.scaleY += (1-c.scaleY)*0.18;
+        c.hitFlash = Math.max(0,c.hitFlash - 0.08);
+        state.rail.glow = Math.max(0,state.rail.glow - 0.045);
+        updateParticles();
+        updateShockwaves();
+        updatePopups();
+    } else{
+        c.scaleX = 1;
+        c.scaleY = 1;
+        c.hitFlash = 0;
+        state.rail.glow = 0;
+    }
     state.spawnTimer++;
     if (state.spawnTimer >= state.spawnInterval){
         state.spawnTimer = 0;
@@ -151,7 +160,7 @@ function update(){
 function draw(){
     ctx.clearRect(0,0, canvas.width, canvas.height);
     drawRailAndGlow();
-    drawShockwaves();
+    if (effectsEnabled) drawShockwaves();
     for (const item of state.items){
         if (item.type === "beat"){
             ctx.fillStyle = "#00f5d4";
@@ -170,8 +179,10 @@ function draw(){
         }
     }
     drawCatcher();
-    drawParticles();
-    drawPopups();
+    if (effectsEnabled){
+        drawParticles();
+        drawPopups();
+    }
     if (state.gameOver){
         ctx.fillStyle = "rgba(11,14,23,0.72)";
         ctx.fillRect(0,0,canvas.width, canvas.height);
@@ -185,6 +196,7 @@ function draw(){
     }
 }
 function triggerCatcherJuice(type,contactX){
+    if (!effectsEnabled) return;
     const c = state.catcher;
     if (type === "beat"){
         c.scaleX = 1.24;
@@ -237,7 +249,7 @@ function drawRailAndGlow(){
     ctx.moveTo(Math.max(20,c.x - 95), railY);
     ctx.lineTo(Math.min(canvas.width - 20, c.x+ 95),railY);
     ctx.stroke();
-    if (state.rail.glow> 0.01){
+    if (effectsEnabled && state.rail.glow> 0.01){
         const g=state.rail.glow;
         const px = state.rail.pulseX;
         const radius = 70 + (1-g) *90;
@@ -261,6 +273,7 @@ function drawRailAndGlow(){
     }
 }
 function spawnBurstParticles(type,x,y){
+    if (!effectsEnabled) return;
     const isBeat = type === "beat";
     const count = isBeat ? 14 : 18;
     const palette = isBeat ? ["#00f5d4", "#38bdf8", "#e0f2fe"] : ["#ff4d6d", "#fb7185", "#fda4af"];
@@ -318,6 +331,7 @@ function drawParticles(){
     ctx.restore();
 }
 function spawnShockwave(type,x,y){
+    if (!effectsEnabled) return;
     const isBeat = type === "beat";
     state.shockwaves.push({
         x,
@@ -358,6 +372,7 @@ function drawShockwaves(){
     ctx.restore();
 }
 function spawnPopup(text,x,y,color = "#00f5d4", isMilestone = false){
+    if (!effectsEnabled) return;
     state.popups.push({
         text,
         x,
@@ -396,6 +411,7 @@ function drawPopups(){
 }
 function triggerStreakMilestone(x,y){
     state.score += STREAK_MILESONE_BONUS;
+    if (!effectsEnabled) return;
     state.rail.color = "#facc15";
     state.rail.glow = 1;
     for (let i = 0; i<16;i++){
@@ -488,6 +504,24 @@ function toggleMute(){
     }
     updateMuteUi();
 }
+function updateFxUi(){
+    if (!fxBtn) return;
+    fxBtn.textContent = effectsEnabled ? "FX ON [V]" : "FX OFF [V]";
+    fxBtn.setAttribute("aria-pressed", String(!effectsEnabled));
+}
+function toggleEffects(){
+    effectsEnabled = !effectsEnabled;
+    if (!effectsEnabled && state.catcher){
+        state.catcher.scaleX = 1;
+        state.catcher.scaleY = 1;
+        state.catcher.hitFlash = 0;
+        state.rail.glow = 0;
+        state.particles = [];
+        state.shockwaves = [];
+        state.popups = [];
+    }
+    updateFxUi();
+}
 function setCatcherFromClientX(clientX){
     if (state.gameOver) return;
     const rect = canvas.getBoundingClientRect();
@@ -507,6 +541,7 @@ document.addEventListener("keydown",(e)=>{
     const key = e.key.toLowerCase();
     if (key === "arrowleft" || key === "a") keys.left = true;
     if (key === "arrowright" || key === "d") keys.right = true;
+    if (key === "v") toggleEffects();
     if (key === "m") toggleMute();
     if (key === "r") initGame();
 });
