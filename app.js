@@ -108,7 +108,7 @@ function update(){
                 spawnBurstParticles("beat",item.x,cTop);
                 spawnShockwave("beat",item.x,c.y);
                 if (state.streak % STREAK_MILESTONE_STEP === 0){
-                    playBeatCatchSound();
+                    playBeatCatchSound(state.streak);
                     playMilestoneSound();
                     triggerStreakMilestone(item.x, cTop);
                 } else {
@@ -460,7 +460,7 @@ function playTone(freq,duration,type = "sine",gainPeak = 0.12, delay = 0, slideT
     osc.stop(now + duration + 0.02);
 }
 function playBeatCatchSound(streak){
-    const idx = Math.min(Math.max(0,streak,-1), BEAT_SCALE_HZ.length - 1);
+    const idx = Math.min(Math.max(0,(streak || 1) -1), BEAT_SCALE_HZ.length - 1);
     const freq = BEAT_SCALE_HZ[idx];
     playTone(freq,0.14,"triangle",0.13,0, freq * 1.04);
 }
@@ -478,7 +478,7 @@ function playBeatMissSound(){
 function updateMuteUi(){
     if (!muteBtn) return;
     muteBtn.textContent = audio.muted ? "UNMUTE [M]" : "MUTE [M]";
-    muteBtn.setAttribute("aria-passed", String(audio.muted));
+    muteBtn.setAttribute("aria-pressed", String(audio.muted));
 }
 function toggleMute(){
     audio.muted = !audio.muted;
@@ -507,6 +507,7 @@ document.addEventListener("keydown",(e)=>{
     const key = e.key.toLowerCase();
     if (key === "arrowleft" || key === "a") keys.left = true;
     if (key === "arrowright" || key === "d") keys.right = true;
+    if (key === "m") toggleMute();
     if (key === "r") initGame();
 });
 document.addEventListener("keyup",(e)=>{
@@ -514,11 +515,15 @@ document.addEventListener("keyup",(e)=>{
     if (key === "arrowleft" || key === "a") keys.left = false;
     if (key === "arrowright" || key === "d") keys.right = false;
 });
+if (muteBtn){
+    muteBtn.addEventListener("click", toggleMute);
+}
 resetBtn.addEventListener("click", initGame);
 function loop(){
     update();
     draw();
     requestAnimationFrame(loop);
 }
+updateMuteUi();
 initGame();
 loop();
