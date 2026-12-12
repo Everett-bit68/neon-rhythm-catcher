@@ -21,6 +21,11 @@ const STAGE_3_SCORE_THRESHOLD = 2800;
 const STAGE_3_DROP_SPEED = 1.95;
 const STAGE_3_SPAWN_INTERVAL = 82;
 const STAGE_3_HAZARD_CHANCE = 0.35;
+const bestVal = document.getElementById("best-val");
+const ENDLESS_SCORE_THRESHOLD = 4600;
+const ENDLESS_MAX_DROP_SPEED = 2.45;
+const ENDLESS_MIN_SPAWN_INTERVAL = 54;
+const ENDLESS_MAX_HAZARD_CHANCE = 0.45;
 const audio = {
     ctx: null,
     muted: false,
@@ -61,8 +66,9 @@ function initGame(){
     updateHud();
 }
 function updateHud(){
-    stageVal.textContent = state.stage;
+    stageVal.textContent = state.endless ? "ENDLESS" : state.stage;
     scoreVal.textContent = state.score;
+    if (bestVal) bestVal.textContent = bestScore;
     streakVal.textContent = state.streak;
     livesVal.textContent = state.lives;
 }
@@ -103,6 +109,9 @@ function update(){
         c.hitFlash = 0;
         state.rail.glow = 0;
     }
+    if (state.endless){
+        state.spawnInterval = getCurrentSpawnInterval();
+    }
     state.spawnTimer++;
     if (state.spawnTimer >= state.spawnInterval){
         state.spawnTimer = 0;
@@ -114,6 +123,9 @@ function update(){
     const cBottom = c.y + c.h /2;
     for (let i = state.items.length -1; i>=0; i--){
         const item = state.items[i];
+        if (state.endless && item.vy < currentSpeed){
+            item.vy = Math.min(currentSpeed, item.vy + 0.02);
+        }
         item.y += item.vy;
         const hitX = item.x + item.r > cLeft && item.x - item.r < cRight;
         const hitY = item.y + item.r > cTop && item.y -item.r <cBottom;
@@ -532,16 +544,28 @@ function toggleEffects(){
     updateFxUi();
 }
 function getCurrentDropSpeed(){
+    if (state.endless){
+        const t = getEndlessProgress();
+        return STAGE_3_DROP_SPEED + (ENDLESS_MAX_DROP_SPEED - STAGE_3_DROP_SPEED) * t;
+    }
     if (state.stage >=3) return STAGE_3_DROP_SPEED;
     if (state.stage >=2) return STAGE_2_DROP_SPEED;
     return STAGE_1_DROP_SPEED;
 }
 function getCurrentSpawnInterval(){
+    if (state.endless){
+        const t = getEndlessProgress();
+        return Math.round(STAGE_3_SPAWN_INTERVAL - (STAGE_3_SPAWN_INTERVAL - ENDLESS_MIN_SPAWN_INTERVAL)*t);
+    }
     if (state.stage >= 3) return STAGE_3_SPAWN_INTERVAL;
     if (state.stage >= 2) return STAGE_2_SPAWN_INTERVAL;
     return STAGE_1_SPAWN_INTERVAL;
 }
 function getCurrentHazardChance(){
+    if (state.endless){
+        const t = getEndlessProgress();
+        return STAGE_3_HAZARD_CHANCE + (ENDLESS_MAX_HAZARD_CHANCE - STAGE_3_HAZARD_CHANCE) *t;
+    }
     if (state.stage >=3) return STAGE_3_HAZARD_CHANCE;
     if (state.stage >=2) return STAGE_2_HAZARD_CHANCE;
     return 0.24;
@@ -581,6 +605,20 @@ function checkStageProgression(){
             spawnPopup("STAGE 3!", state.catcher.x, state.catcher.y - 28, "#c084fc", true);
         }
         updateHud();
+    } else if (state.stage >=3 && !state.endless && state.score >= ENDLESS_SCORE_THRESHOLD){
+        state.endless = true;
+        state.spawnInterval = getCurrentSpawnInterval();
+        state.spawnTimer = Math.min(state.spawnTimer, state.spawnInterval - 10);
+        playEndlessSound();
+        statusText.textContent = "ENDLESS MODE! Give ur best and aim for your high score!";
+        if (effectsEnabled){
+            state.rail.color = "#f472b6";
+            state.rail.glow = 1;
+            state.rail.pulseX = state.catcher.x;
+            spawnShockwave("beat", state.catcher.x, state.catcher.y);
+            spawnPopup("ENDLESS MODE!", state.catcher.x, state.catcher.y - 28, "#f472b6", true);
+        }
+        updateHud();
     }
 }
 function playStageUpSound(){
@@ -593,6 +631,36 @@ function playStage3Sound(){
     playTone(659.25,0.11,"triangle",0.13,0.06);
     playTone(784,0.11,"triangle",0.14,0.12);
     playTone(1046.50,0.25,"sine",0.16,0.18);
+}
+function loadBestScore(){
+    try{
+        const raw = localStorage.getItem(BEST_SCORE_STORAGE_KEY);
+        const parsed = Number(raw);
+        return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed):0;
+    } catch (_){
+        return 0;
+    }
+}
+function saveBestScoreIfHigher(score){
+    if (score > bestScore) {
+        bestScore = score;
+        try{
+            localStorage.setItem(BEST_SCORE_STORAGE_KEY, String(bestScore));
+        } catch (_) {}
+        return true;
+    }
+    return false;
+}
+function getEndlessProgress(){
+    if (!state.endless) return 0;
+    const extraPoints = Math.max(0, state.score - ENDLESS_SCORE_THRESHOLD);
+    return Math.min(1, extraPoints/5000);
+}
+function playEndlessSound(){
+    playTone(587.33, 0.10, "triangle", 0.14,0);
+    playTone(740,0.10,"triangle",0.14,0.06);
+    playTone(880,0.10,"triangle",0.15,0.12);
+    playTone(1174.66,0.28,"sine",0.17,0.18);
 }
 function setCatcherFromClientX(clientX){
     if (state.gameOver) return;
