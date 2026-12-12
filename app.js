@@ -17,6 +17,10 @@ const STAGE_2_SCORE_THRESHOLD = 1200;
 const STAGE_2_DROP_SPEED = 1.55;
 const STAGE_2_SPAWN_INTERVAL = 105;
 const STAGE_2_HAZARD_CHANCE = 0.30; 
+const STAGE_3_SCORE_THRESHOLD = 2800;
+const STAGE_3_DROP_SPEED = 1.95;
+const STAGE_3_SPAWN_INTERVAL = 82;
+const STAGE_3_HAZARD_CHANCE = 0.35;
 const audio = {
     ctx: null,
     muted: false,
@@ -528,13 +532,19 @@ function toggleEffects(){
     updateFxUi();
 }
 function getCurrentDropSpeed(){
-    return state.stage >= 2 ? STAGE_2_DROP_SPEED : STAGE_1_DROP_SPEED;
+    if (state.stage >=3) return STAGE_3_DROP_SPEED;
+    if (state.stage >=2) return STAGE_2_DROP_SPEED;
+    return STAGE_1_DROP_SPEED;
 }
 function getCurrentSpawnInterval(){
-    return state.stage >= 2 ? STAGE_2_SPAWN_INTERVAL : STAGE_1_SPAWN_INTERVAL;
+    if (state.stage >= 3) return STAGE_3_SPAWN_INTERVAL;
+    if (state.stage >= 2) return STAGE_2_SPAWN_INTERVAL;
+    return STAGE_1_SPAWN_INTERVAL;
 }
 function getCurrentHazardChance(){
-    return state.stage >= 2?STAGE_2_HAZARD_CHANCE : 0.24;
+    if (state.stage >=3) return STAGE_3_HAZARD_CHANCE;
+    if (state.stage >=2) return STAGE_2_HAZARD_CHANCE;
+    return 0.24;
 }
 function checkStageProgression(){
     if (state.stage === 1 && state.score >= STAGE_2_SCORE_THRESHOLD){
@@ -554,12 +564,33 @@ function checkStageProgression(){
             spawnPopup("STAGE 2!", state.catcher.x, state.catcher.y - 28, "#38bdf8", true);
         }
         updateHud();
+    } else if (state.stage === 2 && state.score >= STAGE_3_SCORE_THRESHOLD){
+        state.stage = 3;
+        state.spawnInterval = getCurrentSpawnInterval();
+        state.spawnTimer = Math.min(state.spawnTimer, state.spawnInterval - 12);
+        for (const item of state.items){
+            item.vy = Math.max(item.vy, STAGE_3_DROP_SPEED);
+        }
+        playStage3Sound();
+        statusText.textContent = "STAGE 3! Maximum overdrive watch out for denser spikes!";
+        if (effectsEnabled){
+            state.rail.color = "#c084fc";
+            state.rail.glow = 1;
+            state.rail.pulseX = state.catcher.x;
+            spawnShockwave("beat", state.catcher.x, state.catcher.y);
+        }
     }
 }
 function playStageUpSound(){
     playTone(440,0.12,"triangle", 0.13,0);
     playTone(554.37,0.12,"triangle",0.13,0.07);
     playTone(659.25,0.22,"sine",0.15,0.14);
+}
+function playStage3Sound(){
+    playTone(523.25,0.11,"triangle",0.13,0);
+    playTone(659.25,0.11,"triangle",0.13,0.06);
+    playTone(784,0.11,"triangle",0.14,0.12);
+    playTone(1046.50,0.25,"sine",0.16,0.18);
 }
 function setCatcherFromClientX(clientX){
     if (state.gameOver) return;
