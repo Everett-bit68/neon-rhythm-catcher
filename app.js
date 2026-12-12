@@ -26,6 +26,7 @@ const ENDLESS_SCORE_THRESHOLD = 4600;
 const ENDLESS_MAX_DROP_SPEED = 2.45;
 const ENDLESS_MIN_SPAWN_INTERVAL = 54;
 const ENDLESS_MAX_HAZARD_CHANCE = 0.45;
+const BEST_SCORE_STORAGE_KEY = "neon_rhythm_catcher_best_score";
 const audio = {
     ctx: null,
     muted: false,
@@ -33,9 +34,11 @@ const audio = {
 const keys = { left: false, right: false};
 let state = {};
 let effectsEnabled = true;
+let bestScore = loadBestScore();
 function initGame(){
     state = {
         stage: 1,
+        endless: false,
         score: 0,
         streak: 0,
         lives:3,
@@ -121,6 +124,7 @@ function update(){
     const cRight = c.x + c.w /2;
     const cTop = c.y - c.h /2;
     const cBottom = c.y + c.h /2;
+    const currentSpeed = getCurrentDropSpeed();
     for (let i = state.items.length -1; i>=0; i--){
         const item = state.items[i];
         if (state.endless && item.vy < currentSpeed){
@@ -133,6 +137,7 @@ function update(){
             if (item.type === "beat"){
                 state.streak +=1;
                 state.score += 100;
+                saveBestScoreIfHigher(state.score);
                 triggerCatcherJuice("beat",item.x);
                 spawnBurstParticles("beat",item.x,cTop);
                 spawnShockwave("beat",item.x,c.y);
@@ -140,6 +145,7 @@ function update(){
                     playBeatCatchSound(state.streak);
                     playMilestoneSound();
                     triggerStreakMilestone(item.x, cTop);
+                    saveBestScoreIfHigher(state.score);
                 } else {
                     playBeatCatchSound(state.streak);
                     spawnPopup("+100", item.x, cTop - 10, "#00f5d4",false);
@@ -157,7 +163,8 @@ function update(){
                 if (state.lives <=0){
                     state.lives = 0;
                     state.gameOver = true;
-                    statusText.textContent = `Game Over! Final Score: ${state.score}. Press R or click RESET to play again.`;
+                    const isNewBest = saveBestScoreIfHigher(state.score);
+                    statusText.textContent = isNewBest ? `Game over! NEW BEST: ${state.score}! Press R or click RESET to play again.`:`Game Over! Final Score: ${state.score} (Best: ${bestScore}). Press R or click RESET to play again.`;
                 } else if (hadMilestone){
                     statusText.textContent = "Streak broken! Catch 5 beats in a row for the next milestone."
                 }
@@ -213,7 +220,7 @@ function draw(){
         ctx.fillText("RUN OVER", canvas.width/2, canvas.height/2-12);
         ctx.fillStyle = "#94a3b8";
         ctx.font = "16px sans-serif";
-        ctx.fillText(`Final Score: ${state.score} | Press R to Restart`, canvas.width/2, canvas.height/2+20);
+        ctx.fillText(`Final Score: ${state.score} | Best: ${bestScore} | Press R to Restart`, canvas.width/2, canvas.height/2+20);
     }
 }
 function triggerCatcherJuice(type,contactX){
