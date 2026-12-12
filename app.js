@@ -13,6 +13,10 @@ const STREAK_MILESONE_BONUS = 250;
 const muteBtn = document.getElementById("mute-btn");
 const BEAT_SCALE_HZ = [261.65,293.65, 329.65,392,440,523.25,587.35,659.25,784,880];
 const fxBtn = document.getElementById("fx-btn");
+const STAGE_2_SCORE_THRESHOLD = 1200;
+const STAGE_2_DROP_SPEED = 1.55;
+const STAGE_2_SPAWN_INTERVAL = 105;
+const STAGE_2_HAZARD_CHANCE = 0.30; 
 const audio = {
     ctx: null,
     muted: false,
@@ -61,7 +65,7 @@ function updateHud(){
 function spawnItem(){
     const margin = 44;
     const x = margin + Math.random() * (canvas.width - margin * 2);
-    const isHazard = Math.random() < 0.24;
+    const isHazard = Math.random() < getCurrentHazardChance();
     state.items.push({
         x,
         y: -18,
@@ -124,6 +128,7 @@ function update(){
                     playBeatCatchSound(state.streak);
                     spawnPopup("+100", item.x, cTop - 10, "#00f5d4",false);
                 }
+                checkStageProgression();
             } else {
                 const hadMilestone = state.streak >= STREAK_MILESTONE_STEP;
                 state.streak = 0;
@@ -521,6 +526,40 @@ function toggleEffects(){
         state.popups = [];
     }
     updateFxUi();
+}
+function getCurrentDropSpeed(){
+    return state.stage >= 2 ? STAGE_2_DROP_SPEED : STAGE_1_DROP_SPEED;
+}
+function getCurrentSpawnInterval(){
+    return state.stage >= 2 ? STAGE_2_SPAWN_INTERVAL : STAGE_1_SPAWN_INTERVAL;
+}
+function getCurrentHazardChance(){
+    return state.stage >= 2?STAGE_2_HAZARD_CHANCE : 0.24;
+}
+function checkStageProgression(){
+    if (state.stage === 1 && state.score >= STAGE_2_SCORE_THRESHOLD){
+        state.stage = 2;
+        state.spawnInterval = getCurrentSpawnInterval();
+        state.spawnTimer = Math.min(state.spawnTimer, state.spawnInterval - 15);
+        for (const item of state.items){
+            item.vy = Math.max(item.vy, STAGE_2_DROP_SPEED);
+        }
+        playStageUpSound();
+        statusText.textContent = "STAGE 2! Beats drop faster and spawns tighten up-keep your streak alive!";
+        if (effectsEnabled){
+            state.rail.color = "#38bdf8";
+            state.rail.glow = 1;
+            state.rail.pulseX = state.catcher.x;
+            spawnShockwave("beat", state.catcher.x, state.catcher.y);
+            spawnPopup("STAGE 2!", state.catcher.x, state.catcher.y - 28, "#38bdf8", true);
+        }
+        updateHud();
+    }
+}
+function playStageUpSound(){
+    playTone(440,0.12,"triangle", 0.13,0);
+    playTone(554.37,0.12,"triangle",0.13,0);
+    playTone(659.25,0.22,"sine",0.15,0.14);
 }
 function setCatcherFromClientX(clientX){
     if (state.gameOver) return;
