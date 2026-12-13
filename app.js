@@ -419,6 +419,7 @@ function drawParticles(){
 function spawnShockwave(type,x,y){
     if (!effectsEnabled) return;
     const isBeat = type === "beat";
+    const isHealth = type === "health";
     state.shockwaves.push({
         x,
         y,
