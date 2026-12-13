@@ -84,7 +84,8 @@ function updateHud(){
 function spawnItem(){
     const margin = 44;
     const x = margin + Math.random() * (canvas.width - margin * 2);
-    const isHazard = Math.random() < getCurrentHazardChance();
+    const type = pickItemType();
+    const isHazard = type === "hazard";
     state.items.push({
         x,
         y: -18,
@@ -221,7 +222,7 @@ function draw(){
         } else if (item.type === "health"){
             ctx.save();
             if (effectsEnabled){
-                ctx.shadowBlur = "#22c55e";
+                ctx.shadowColor = "#22c55e";
                 ctx.shadowBlur = 12;
             }
             ctx.fillStyle = "#22c55e";
@@ -358,22 +359,24 @@ function drawRailAndGlow(){
 function spawnBurstParticles(type,x,y){
     if (!effectsEnabled) return;
     const isBeat = type === "beat";
+    const isHealth = type === "health";
+    const isPositive = isBeat || isHealth;
     const count = isBeat ? 14 : 18;
     const palette = isHealth ? ["#22c55e", "#4ade80", "#bbf7d0"]: ( isBeat ? ["#00f5d4", "#38bdf8", "#e0f2fe"] : ["#ff4d6d", "#fb7185", "#fda4af"]);
     for (let i =0; i<count; i++){
-        const angle = isBeat ? -Math.PI * (0.1 + Math.random()*0.75) : Math.random()*Math.PI * 2;
-        const speed = (isBeat ? 1.8:2.2) + Math.random() * 3.4;
+        const angle = isPositive ? -Math.PI * (0.1 + Math.random()*0.75) : Math.random()*Math.PI * 2;
+        const speed = (isPositive ? 1.8:2.2) + Math.random() * 3.4;
         state.particles.push({
             x,
             y,
             vx: Math.cos(angle) * speed,
             vy: Math.sin(angle) *speed,
-            size: (isBeat ? 2.5 : 3.2) + Math.random() *2.4,
+            size: (isPositive ? 2.5 : 3.2) + Math.random() *2.4,
             life: 1,
             decay: 0.03 + Math.random() * 0.02,
-            gravity: isBeat ? 0.06 : 0.1,
+            gravity: isPositive ? 0.06 : 0.1,
             color: palette[Math.floor(Math.random()*palette.length)],
-            shape: isBeat ? "circle" : "diamond"
+            shape: isPositive ? "circle" : "diamond"
         });
     }
 }
@@ -425,7 +428,7 @@ function spawnShockwave(type,x,y){
         lineWidth: isBeat ? 3 : 3.5,
         life: 1,
         decay: isBeat ? 0.04 : 0.035,
-        color: isBeat ? "#00f5d4" : "#ff4d6d"
+        color: isHealth ? "#22c55e" : (isBeat ? "#00f5d4" : "#ff4d6d")
     });
 }
 function updateShockwaves(){
