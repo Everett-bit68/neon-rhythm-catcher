@@ -36,5 +36,9 @@ AUDIO & VISUAL JUICE
 - V to toggle catchers squash and stretch, rail pulse glow, burst particles, shockwave rings and floating popups at any time.
 
 HOW TO RUN IT
---------------------------
+-------------
 - Open index.html directly in a modern browser.
+
+GAMEPLAY SCREENSHOT
+-------------------
+<img width="1917" height="907" alt="game screenshot" src="https://github.com/user-attachments/assets/fa131bbf-f12a-4534-8e8d-0e2d02edcc59" />
