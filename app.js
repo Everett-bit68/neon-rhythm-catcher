@@ -27,6 +27,7 @@ const ENDLESS_MAX_DROP_SPEED = 2.45;
 const ENDLESS_MIN_SPAWN_INTERVAL = 54;
 const ENDLESS_MAX_HAZARD_CHANCE = 0.45;
 const BEST_SCORE_STORAGE_KEY = "neon_rhythm_catcher_best_score";
+const pauseBtn = document.getElementById("pause-btn");
 const audio = {
     ctx: null,
     muted: false,
@@ -42,6 +43,7 @@ function initGame(){
         score: 0,
         streak: 0,
         lives:3,
+        paused: false,
         gameOver: false,
         spawnTimer: STAGE_1_SPAWN_INTERVAL - 25,
         spawnInterval: STAGE_1_SPAWN_INTERVAL,
@@ -93,7 +95,7 @@ function clampCatcher(){
     if (state.catcher.x > canvas.width - halfW -12) state.catcher.x =  canvas.width - halfW - 12;
 }
 function update(){
-    if (state.gameOver) return;
+    if (state.gameOver || state.paused) return;
     const c=state.catcher;
     if (keys.left) state.catcher.x -= state.catcher.speed;
     if (keys.right) state.catcher.x += state.catcher.speed;
@@ -163,6 +165,7 @@ function update(){
                 if (state.lives <=0){
                     state.lives = 0;
                     state.gameOver = true;
+                    updatePauseUi();
                     const isNewBest = saveBestScoreIfHigher(state.score);
                     statusText.textContent = isNewBest ? `Game over! NEW BEST: ${state.score}! Press R or click RESET to play again.`:`Game Over! Final Score: ${state.score} (Best: ${bestScore}). Press R or click RESET to play again.`;
                 } else if (hadMilestone){
@@ -210,6 +213,17 @@ function draw(){
     if (effectsEnabled){
         drawParticles();
         drawPopups();
+    }
+    if (state.paused && !state.gameOver){
+        ctx.fillStyle = "rgba(11,14,23,0.7)";
+        ctx.fillRect(0,0,canvas.width,canvas.height);
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "bold 28px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("PAUSED", canvas.width/2, canvas.height/2-12);
+        ctx.fillStyle = "#00f5d4";
+        ctx.font = "16px sans-serif";
+        ctx.fillText("Press P or Click RESUME to Continue", canvas.width/2, canvas.height/2 + 20);
     }
     if (state.gameOver){
         ctx.fillStyle = "rgba(11,14,23,0.72)";
@@ -669,8 +683,27 @@ function playEndlessSound(){
     playTone(880,0.10,"triangle",0.15,0.12);
     playTone(1174.66,0.28,"sine",0.17,0.18);
 }
-function setCatcherFromClientX(clientX){
+function updatePauseUi(){
+    if (!pauseBtn) return;
+    const isPaused = Boolean(state.paused);
+    pauseBtn.textContent = isPaused ? "RESUME [P]" : "PAUSE [P]";
+    pauseBtn.setAttribute("aria-pressed", String(isPaused));
+    pauseBtn.disabled = Boolean(state.gameOver);
+}
+function togglePause(){
     if (state.gameOver) return;
+    state.paused = !state.paused;
+    if (state.paused){
+        keys.left = false;
+        keys.right = false;
+        statusText.textContent = "Paused. Press P or click RESUME to continue";
+    } else{
+        statusText.textContent = "Resumed! Catch beats and dodge spikes";
+    }
+    updatePauseUi();
+}
+function setCatcherFromClientX(clientX){
+    if (state.gameOver || state.paused) return;
     const rect = canvas.getBoundingClientRect();
     state.catcher.x = ((clientX - rect.left)/rect.width) * canvas.width;
     clampCatcher();
@@ -691,6 +724,7 @@ document.addEventListener("keydown",(e)=>{
     if (key === "v") toggleEffects();
     if (key === "m") toggleMute();
     if (key === "r") initGame();
+    if (key === "p") togglePause();
 });
 document.addEventListener("keyup",(e)=>{
     const key = e.key.toLowerCase();
@@ -702,6 +736,9 @@ if (fxBtn){
 }
 if (muteBtn){
     muteBtn.addEventListener("click", toggleMute);
+}
+if (pauseBtn){
+    pauseBtn.addEventListener("click",togglePause);
 }
 resetBtn.addEventListener("click", initGame);
 function loop(){
