@@ -28,6 +28,9 @@ const ENDLESS_MIN_SPAWN_INTERVAL = 54;
 const ENDLESS_MAX_HAZARD_CHANCE = 0.45;
 const BEST_SCORE_STORAGE_KEY = "neon_rhythm_catcher_best_score";
 const pauseBtn = document.getElementById("pause-btn");
+const MAX_LIVES = 3;
+const HEALTH_ORB_CHANCE = 0.08;
+const HEALTH_ORB_FULL_BONUS = 50;
 const audio = {
     ctx: null,
     muted: false,
@@ -154,6 +157,22 @@ function update(){
                     spawnPopup("+100", item.x, cTop - 10, "#00f5d4",false);
                 }
                 checkStageProgression();
+            } else if(item.type === "health"){
+                playHealthPickupSound();
+                triggerCatcherJuice("health", item.x);
+                spawnBurstParticles("health",item.x,cTop);
+                spawnShockwave("health",item.x, c.y);
+                if (state.lives < MAX_LIVES){
+                    state.lives = Math.min(MAX_LIVES, state.lives + 1);
+                    spawnPopup("+1 LIFE", item.x,cTop - 12, "#22c55e",false);
+                    statusText.textContent = `Health orb caught! Lives restored to ${state.lives}/${MAX_LIVES}`;
+                } else {
+                    state.score += HEALTH_ORB_FULL_BONUS;
+                    saveBestScoreIfHigher(state.score);
+                    spawnPopup(`+${HEALTH_ORB_FULL_BONUS}`,item.x,cTop-12, "#22c55e", false);
+                    statusText.textContent = `Lives already at max (${MAX_LIVES})! +${HEALTH_ORB_FULL_BONUS} bonus points`;
+                    checkStageProgression();
+                }
             } else {
                 const hadMilestone = state.streak >= STREAK_MILESTONE_STEP;
                 state.streak = 0;
@@ -199,6 +218,22 @@ function draw(){
             ctx.beginPath();
             ctx.arc(item.x, item.y, item.r, 0, Math.PI * 2);
             ctx.fill();
+        } else if (item.type === "health"){
+            ctx.save();
+            if (effectsEnabled){
+                ctx.shadowBlur = "#22c55e";
+                ctx.shadowBlur = 12;
+            }
+            ctx.fillStyle = "#22c55e";
+            ctx.beginPath();
+            ctx.arc(item.x,item.y,item.r,0,Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = "#bbf7d0";
+            ctx.beginPath();
+            ctx.arc(item.x,item.y,item.r * 0.45, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
         } else {
             ctx.fillStyle = "#ff4d6d";
             ctx.beginPath();
@@ -246,6 +281,11 @@ function triggerCatcherJuice(type,contactX){
         c.scaleY = 0.78;
         c.hitFlash = 0;
         state.rail.color = "#00f5d4";
+    } else if (type === "health"){
+        c.scaleX = 1.18;
+        c.scaleY = 0.84;
+        c.hitFlash = 0;
+        state.rail.color = "#22c55e";
     } else {
         c.scaleX = 0.8;
         c.scaleY = 1.26;
@@ -319,7 +359,7 @@ function spawnBurstParticles(type,x,y){
     if (!effectsEnabled) return;
     const isBeat = type === "beat";
     const count = isBeat ? 14 : 18;
-    const palette = isBeat ? ["#00f5d4", "#38bdf8", "#e0f2fe"] : ["#ff4d6d", "#fb7185", "#fda4af"];
+    const palette = isHealth ? ["#22c55e", "#4ade80", "#bbf7d0"]: ( isBeat ? ["#00f5d4", "#38bdf8", "#e0f2fe"] : ["#ff4d6d", "#fb7185", "#fda4af"]);
     for (let i =0; i<count; i++){
         const angle = isBeat ? -Math.PI * (0.1 + Math.random()*0.75) : Math.random()*Math.PI * 2;
         const speed = (isBeat ? 1.8:2.2) + Math.random() * 3.4;
@@ -702,6 +742,12 @@ function togglePause(){
         statusText.textContent = "Resumed! Catch beats and dodge spikes";
     }
     updatePauseUi();
+}
+function pickItemType(){
+    if (state.lives < MAX_LIVES && Math.random() <HEALTH_ORB_CHANCE){
+        return "health";
+    }
+    return Math.random() <getCurrentHazardChance() ? "hazard" : "beat";
 }
 function setCatcherFromClientX(clientX){
     if (state.gameOver || state.paused) return;
