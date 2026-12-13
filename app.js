@@ -68,6 +68,7 @@ function initGame(){
         popups: []
     };
     statusText.textContent = "Move with Mouse, Touch, or Left/Right Arrows. Catch beats and dodge spikes.";
+    updatePauseUi();
     updateHud();
 }
 function updateHud(){
